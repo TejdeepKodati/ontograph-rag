@@ -1,0 +1,164 @@
+@prefix ent: <http://example.org/enterprise#> .
+@prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix owl: <http://www.w3.org/2002/07/owl#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+
+# --- Ontology Classes ---
+ent:Service a owl:Class ;
+    rdfs:label "Microservice" ;
+    rdfs:comment "A deployed software service in the cloud platform." .
+
+ent:Database a owl:Class ;
+    rdfs:label "Data Store" ;
+    rdfs:comment "A persistent relational, cache, or ledger database." .
+
+ent:Team a owl:Class ;
+    rdfs:label "Engineering Team" ;
+    rdfs:comment "An organizational team owning services or controls." .
+
+ent:ComplianceControl a owl:Class ;
+    rdfs:label "Compliance Control" ;
+    rdfs:comment "A security or regulatory control such as SOC2 or PCI-DSS." .
+
+ent:Incident a owl:Class ;
+    rdfs:label "Production Incident" ;
+    rdfs:comment "A recorded operational incident with severity and mitigation." .
+
+# --- Ontology Object Properties ---
+ent:dependsOn a owl:ObjectProperty ;
+    rdfs:domain ent:Service ;
+    rdfs:range [ a owl:Class ; owl:unionOf (ent:Service ent:Database) ] ;
+    rdfs:label "depends on" .
+
+ent:ownedBy a owl:ObjectProperty ;
+    rdfs:domain ent:Service ;
+    rdfs:range ent:Team ;
+    rdfs:label "owned by" .
+
+ent:subjectTo a owl:ObjectProperty ;
+    rdfs:domain ent:Service ;
+    rdfs:range ent:ComplianceControl ;
+    rdfs:label "subject to" .
+
+ent:affectedService a owl:ObjectProperty ;
+    rdfs:domain ent:Incident ;
+    rdfs:range ent:Service ;
+    rdfs:label "affected service" .
+
+ent:mitigatedBy a owl:ObjectProperty ;
+    rdfs:domain ent:Incident ;
+    rdfs:range ent:ComplianceControl ;
+    rdfs:label "mitigated by" .
+
+# --- Teams ---
+ent:IdentityTeam a ent:Team ;
+    rdfs:label "Identity Platform Team" ;
+    ent:oncallChannel "#oncall-identity" .
+
+ent:PaymentsTeam a ent:Team ;
+    rdfs:label "Payments Core Team" ;
+    ent:oncallChannel "#oncall-payments" .
+
+ent:PlatformInfraTeam a ent:Team ;
+    rdfs:label "Platform Infrastructure Team" ;
+    ent:oncallChannel "#oncall-infra" .
+
+# --- Compliance Controls ---
+ent:SOC2_CC6 a ent:ComplianceControl ;
+    rdfs:label "SOC2-CC6 Access & Token Rotation" ;
+    ent:auditFrequency "Quarterly" .
+
+ent:PCI_DSS_3 a ent:ComplianceControl ;
+    rdfs:label "PCI-DSS Req 3 Ledger Encryption" ;
+    ent:auditFrequency "Monthly" .
+
+ent:ISO27001_A12 a ent:ComplianceControl ;
+    rdfs:label "ISO27001-A12 Failover & Backup" ;
+    ent:auditFrequency "Semi-Annual" .
+
+# --- Data Stores ---
+ent:SessionRedis a ent:Database ;
+    rdfs:label "Session Redis Cluster" ;
+    ent:tier "Tier-0" ;
+    ent:region "ap-south-1" .
+
+ent:LedgerPostgres a ent:Database ;
+    rdfs:label "Ledger PostgreSQL Primary" ;
+    ent:tier "Tier-0" ;
+    ent:region "ap-south-1" .
+
+ent:AuditWarehouse a ent:Database ;
+    rdfs:label "Audit Event Warehouse" ;
+    ent:tier "Tier-1" ;
+    ent:region "ap-south-1" .
+
+# --- Services ---
+ent:ApiGateway a ent:Service ;
+    rdfs:label "API Edge Gateway" ;
+    ent:tier "Tier-0" ;
+    ent:sloTarget "99.99%" ;
+    ent:ownedBy ent:PlatformInfraTeam ;
+    ent:dependsOn ent:AuthGateway ;
+    ent:dependsOn ent:RateLimiter ;
+    ent:subjectTo ent:SOC2_CC6 .
+
+ent:AuthGateway a ent:Service ;
+    rdfs:label "Auth Token Gateway" ;
+    ent:tier "Tier-0" ;
+    ent:sloTarget "99.99%" ;
+    ent:ownedBy ent:IdentityTeam ;
+    ent:dependsOn ent:SessionRedis ;
+    ent:subjectTo ent:SOC2_CC6 .
+
+ent:RateLimiter a ent:Service ;
+    rdfs:label "Distributed Rate Limiter" ;
+    ent:tier "Tier-1" ;
+    ent:sloTarget "99.95%" ;
+    ent:ownedBy ent:PlatformInfraTeam ;
+    ent:dependsOn ent:SessionRedis .
+
+ent:BillingService a ent:Service ;
+    rdfs:label "Billing & Invoicing Service" ;
+    ent:tier "Tier-0" ;
+    ent:sloTarget "99.95%" ;
+    ent:ownedBy ent:PaymentsTeam ;
+    ent:dependsOn ent:AuthGateway ;
+    ent:dependsOn ent:LedgerPostgres ;
+    ent:subjectTo ent:PCI_DSS_3 ;
+    ent:subjectTo ent:SOC2_CC6 .
+
+ent:SettlementWorker a ent:Service ;
+    rdfs:label "Nightly Settlement Worker" ;
+    ent:tier "Tier-1" ;
+    ent:sloTarget "99.90%" ;
+    ent:ownedBy ent:PaymentsTeam ;
+    ent:dependsOn ent:BillingService ;
+    ent:dependsOn ent:LedgerPostgres ;
+    ent:dependsOn ent:AuditWarehouse ;
+    ent:subjectTo ent:PCI_DSS_3 ;
+    ent:subjectTo ent:ISO27001_A12 .
+
+ent:ComplianceReporter a ent:Service ;
+    rdfs:label "Compliance Audit Reporter" ;
+    ent:tier "Tier-2" ;
+    ent:sloTarget "99.50%" ;
+    ent:ownedBy ent:PlatformInfraTeam ;
+    ent:dependsOn ent:AuditWarehouse ;
+    ent:dependsOn ent:BillingService ;
+    ent:subjectTo ent:ISO27001_A12 .
+
+# --- Incidents ---
+ent:INC_2026_041 a ent:Incident ;
+    rdfs:label "INC-2026-041 Session Redis Failover Stall" ;
+    ent:severity "SEV-1" ;
+    ent:affectedService ent:AuthGateway ;
+    ent:affectedService ent:BillingService ;
+    ent:mitigatedBy ent:ISO27001_A12 .
+
+ent:INC_2026_058 a ent:Incident ;
+    rdfs:label "INC-2026-058 Stale JWT Signing Key" ;
+    ent:severity "SEV-2" ;
+    ent:affectedService ent:AuthGateway ;
+    ent:affectedService ent:ApiGateway ;
+    ent:mitigatedBy ent:SOC2_CC6 .

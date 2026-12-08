@@ -1,0 +1,110 @@
+<div class="atlas-shell">
+  <!-- Mobile / Tablet Collapsible Header Bar -->
+  <header class="mobile-topbar">
+    <div>
+      <div class="rail-kicker">Ontology + RAG</div>
+      <strong class="mobile-brand-title">OntoGraph RAG</strong>
+    </div>
+    <button
+      type="button"
+      class="btn btn-sm"
+      (click)="mobileMenuOpen.set(!mobileMenuOpen())"
+      [attr.aria-expanded]="mobileMenuOpen()"
+      aria-controls="atlas-nav-rail"
+    >
+      {{ mobileMenuOpen() ? 'Close Menu' : 'Menu' }}
+    </button>
+  </header>
+
+  <!-- Left Navigation Rail -->
+  <aside
+    id="atlas-nav-rail"
+    class="atlas-rail"
+    [class.mobile-open]="mobileMenuOpen()"
+    aria-label="Primary workbench navigation"
+  >
+    <div>
+      <div class="rail-brand">
+        <div class="rail-kicker">Semantic Workbench</div>
+        <div class="rail-title">OntoGraph RAG</div>
+      </div>
+
+      <nav class="rail-nav" aria-label="Views">
+        <button
+          type="button"
+          class="rail-nav-btn"
+          [class.active]="activeView() === 'ask'"
+          [attr.aria-current]="activeView() === 'ask' ? 'page' : null"
+          (click)="switchView('ask')"
+        >
+          <span>Ask &amp; Trace</span>
+          <span class="rail-nav-index">01</span>
+        </button>
+
+        <button
+          type="button"
+          class="rail-nav-btn"
+          [class.active]="activeView() === 'graph'"
+          [attr.aria-current]="activeView() === 'graph' ? 'page' : null"
+          (click)="switchView('graph')"
+        >
+          <span>Knowledge Graph</span>
+          <span class="rail-nav-index">02</span>
+        </button>
+
+        <button
+          type="button"
+          class="rail-nav-btn"
+          [class.active]="activeView() === 'sparql'"
+          [attr.aria-current]="activeView() === 'sparql' ? 'page' : null"
+          (click)="switchView('sparql')"
+        >
+          <span>SPARQL &amp; Docs</span>
+          <span class="rail-nav-index">03</span>
+        </button>
+      </nav>
+    </div>
+
+    <div class="rail-meta">
+      @if (health(); as h) {
+        <div class="rail-meta-row">
+          <span>RDF Triples</span>
+          <strong class="mono">{{ h.triple_count }}</strong>
+        </div>
+        <div class="rail-meta-row">
+          <span>Doc Chunks</span>
+          <strong class="mono">{{ h.doc_chunks }}</strong>
+        </div>
+        <div class="rail-meta-row">
+          <span>Reasoner</span>
+          <span class="badge badge-success">{{ h.llm_configured ? 'LLM + KG' : 'Grounded' }}</span>
+        </div>
+      } @else {
+        <span class="mono">Connecting to API...</span>
+      }
+    </div>
+  </aside>
+
+  <!-- Main Workspace & Footer -->
+  <div class="atlas-main-col">
+    <main class="atlas-content">
+      @if (activeView() === 'ask') {
+        <app-ask-trace [refreshTrigger]="corpusRefresh()" />
+      } @else if (activeView() === 'graph') {
+        <app-knowledge-graph (graphMutated)="onCorpusMutated()" />
+      } @else {
+        <app-sparql-docs (corpusMutated)="onCorpusMutated()" />
+      }
+    </main>
+
+    <footer class="atlas-footer">
+      <span class="mono">Editorial Knowledge Atlas &middot; RDF/OWL + LangGraph + Okapi BM25</span>
+      <a
+        class="footer-credit"
+        href="https://github.com/TejdeepKodati/ontograph-rag"
+        target="_blank"
+        rel="noopener noreferrer"
+      >made with <span class="footer-heart" aria-hidden="true">&#9829;</span> by Tejdeep</a>
+    </footer>
+  </div>
+</div>
